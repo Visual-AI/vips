@@ -80,11 +80,7 @@ MAX_JOBS=4 python -m pip install flash-attn==2.8.3 --no-build-isolation
 
 **Training:** We follow [VLM-3R](https://arxiv.org/abs/2505.20279) and use its [VSI-Bench training data](https://huggingface.co/datasets/Journey9ni/VLM-3R-DATA/tree/main/vsibench_train).
 
-Download the original RGB recordings from the official sources:
-
-- [ScanNet](https://github.com/ScanNet/ScanNet#scannet-data)
-- [ScanNet++](https://scannetpp.mlsg.cit.tum.de/scannetpp/documentation)
-- [ARKitScenes](https://github.com/apple-aiml-research/ARKitScenes/blob/main/DATA.md)
+Download the [preprocessed RGB training frames](https://huggingface.co/leeiioolin/ViPS/tree/main/training_data) from Hugging Face or prepare them from the original recordings below.
 
 **Evaluation:** use the official [VSI-Bench](https://huggingface.co/datasets/nyu-visionx/VSI-Bench) annotations and videos with the bundled LMMS-Eval fork.
 
@@ -93,7 +89,7 @@ Run the preparation commands from the repository root in the `vips` environment.
 <a id="training-data"></a>
 
 <details>
-<summary>Training data: annotations and video preprocessing</summary>
+<summary>Training data: annotations and RGB frames</summary>
 
 We use the training data released by [VLM-3R](https://arxiv.org/abs/2505.20279). Prepare the QA annotations and video frames separately using the steps below.
 
@@ -140,7 +136,29 @@ Prepared training annotations use the following JSONL conversation format:
 }
 ```
 
-### 2. Download the original RGB recordings
+### 2. Prepare the RGB frames
+
+Choose either option below.
+
+#### Option A — Download preprocessed frames
+
+The [Hugging Face release](https://huggingface.co/leeiioolin/ViPS/tree/main/training_data) contains the ScanNet, ScanNet++, and ARKitScenes training frames, with 32 RGB frames per scene and the corresponding `video_metadata.json`. Review the [source dataset terms](https://huggingface.co/leeiioolin/ViPS/blob/main/training_data/README.md) before downloading or using the frames.
+
+```bash
+hf download leeiioolin/ViPS \
+  training_data/scannet_frames.tar training_data/scannetpp_frames.tar \
+  training_data/arkitscenes_frames.tar training_data/video_metadata.json \
+  --local-dir "$VIPS_DATA_ROOT/vips"
+
+mkdir -p "$VIPS_DATA_ROOT/vips/videos"
+for subset in scannet scannetpp arkitscenes; do
+  tar -xf "$VIPS_DATA_ROOT/vips/training_data/${subset}_frames.tar" \
+    -C "$VIPS_DATA_ROOT/vips/videos"
+done
+cp "$VIPS_DATA_ROOT/vips/training_data/video_metadata.json" "$VIPS_DATA_ROOT/vips/videos/"
+```
+
+#### Option B — Process the original recordings
 
 Download the full RGB recordings for the scenes listed in `required_videos.txt` using the official instructions:
 
@@ -157,19 +175,21 @@ $VIPS_DATA_ROOT/raw/
 └── arkitscenes/raw/{Training,Validation}/<scene>/<scene>.mov
 ```
 
-### 3. Resize and sample frames
-
 Uniformly sample **32 RGB frames per video** from the original recordings and resize them to **640×480**:
 
 ```bash
 python scripts/prepare_training_videos.py \
   --raw-root "$VIPS_DATA_ROOT/raw" \
   --output-dir "$VIPS_DATA_ROOT/vips/videos"
-
-ln -s "$VIPS_DATA_ROOT/vips/videos" data/train/videos
 ```
 
 The script reads `data/train/annotations/required_videos.txt` by default and saves per-scene JPEGs (`000.jpg`–`031.jpg`) with `video_metadata.json` for training.
+
+### 3. Link the training frames
+
+```bash
+ln -s "$VIPS_DATA_ROOT/vips/videos" data/train/videos
+```
 
 </details>
 
@@ -212,7 +232,7 @@ ln -s "$VIPS_DATA_ROOT/VSI-Bench/videos" data/vsibench/videos
 | Base MLLM | [Qwen3-VL-8B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct) | `models/Qwen3-VL-8B-Instruct/` |
 
 ```bash
-hf download leeiioolin/ViPS --local-dir checkpoints
+hf download leeiioolin/ViPS --exclude "training_data/*" --local-dir checkpoints
 hf download Qwen/Qwen3-VL-8B-Instruct --local-dir models/Qwen3-VL-8B-Instruct
 ```
 
