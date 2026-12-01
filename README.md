@@ -23,11 +23,7 @@ The University of Hong Kong · <sup>†</sup>Corresponding author
 
 **ViPS improves spatial understanding in MLLMs by bringing together complementary visual priors from multiple expert models.**
 
-<p align="center">
-  <a href="assets/method.pdf">
-    <img src="assets/method.png" alt="ViPS framework: Efficient Prior Proxy and question-conditioned Dynamic Prior Fusion" width="100%">
-  </a>
-</p>
+https://github.com/user-attachments/assets/1a9d1e3d-3f6d-4ef8-8bfd-b0ab53299ace
 
 - **Efficient Prior Proxy** estimates priors from VGGT, DepthAnything3, TraceAnything, RADIO, and Wan2.1 with one shared backbone.
 - **Dynamic Prior Fusion** selects and injects these priors according to the input question.
